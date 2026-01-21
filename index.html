@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K-Defense 7대 무기체계 특수 소재 전략 플랫폼</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans KR', sans-serif; background-color: #f8fafc; color: #1e293b; }
+        .chart-container { position: relative; width: 100%; height: 300px; max-height: 400px; }
+        .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); }
+        .transition-all-300 { transition: all 0.3s ease-in-out; }
+        .active-tab { border-bottom: 2px solid #0f172a; color: #0f172a; font-weight: 700; }
+        .inactive-tab { color: #64748b; }
+        .material-badge { font-size: 0.75rem; padding: 0.1rem 0.4rem; border-radius: 9999px; font-weight: 600; }
+        .risk-high { background-color: #fee2e2; color: #991b1b; }
+        .risk-med { background-color: #fef3c7; color: #92400e; }
+        .risk-low { background-color: #d1fae5; color: #065f46; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+    <!-- Chosen Palette: Slate & Navy (Professional, Trustworthy, Defense-oriented) -->
+    <!-- Application Structure Plan: 
+         1. Dashboard Header: Core Message & Global Stats.
+         2. Main Layout: Split screen. Left sidebar for 7 System Selection. Right area for Deep Dive.
+         3. Deep Dive View: 
+            - Context: Limitations of Std Materials.
+            - Solution: The "Special Material Layer" Cards.
+            - Interaction: Clicking a material shows strategic analysis (Supply Chain, Dual Use).
+         4. Strategic Synthesis: Global Charts (Risk vs. Importance).
+         5. Output Generator: Tabbed view to auto-generate Slide Content (Option A) and Proposal Doc (Option B).
+         Rationale: Allows the user to first explore the "Why" and "What" for each system, then synthesize "How" to present it.
+    -->
+    <!-- Visualization & Content Choices:
+         - Radar Chart: To show which systems are most dependent on High-Risk materials.
+         - Bar Charts: To compare material categories across systems.
+         - Dynamic Text Blocks: For the automated output generation to ensure immediate utility.
+         - Interaction: Filtering materials by risk level to highlight supply chain vulnerabilities.
+         - Confirmation: NO SVG graphics used. NO Mermaid JS used.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="flex flex-col h-screen overflow-hidden">
+
+    <!-- Header -->
+    <header class="bg-slate-900 text-white shadow-lg z-10 flex-none">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight">K-Defense Material Strategy Layer</h1>
+                <p class="text-xs text-slate-400 mt-1">7대 무기체계 특수 원·부자재 심층 분석 및 전략 제안 플랫폼</p>
+            </div>
+            <div class="text-right hidden md:block">
+                <p class="text-sm font-semibold text-blue-400">ROLE: 무기체계 엔지니어 & 공급망 전략가</p>
+                <p class="text-xs text-slate-500">통제 목표: 특수 소재 레이어 확보</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="flex flex-1 overflow-hidden">
+        
+        <!-- Sidebar Navigation (System Selector) -->
+        <nav class="w-64 bg-white border-r border-slate-200 flex-none overflow-y-auto hidden md:block">
+            <div class="p-4">
+                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">7대 무기체계 선택</h3>
+                <div id="system-nav" class="space-y-2">
+                    <!-- Nav items injected by JS -->
+                </div>
+            </div>
+            <div class="p-4 border-t border-slate-200">
+                <button onclick="showSection('global-analysis')" class="w-full text-left px-4 py-3 rounded-lg hover:bg-slate-50 text-slate-700 font-medium transition-colors border border-transparent hover:border-slate-200">
+                    📊 종합 전략 분석
+                </button>
+                <button onclick="showSection('output-generator')" class="w-full text-left px-4 py-3 rounded-lg hover:bg-blue-50 text-blue-700 font-medium transition-colors border border-transparent hover:border-blue-100 mt-2">
+                    📑 결과물 자동 변환
+                </button>
+            </div>
+        </nav>
+
+        <!-- Mobile Nav Toggle (Visible only on small screens) -->
+        <div class="md:hidden fixed bottom-4 right-4 z-50">
+            <button id="mobile-menu-btn" class="bg-slate-900 text-white p-3 rounded-full shadow-lg">
+                ☰ 메뉴
+            </button>
+        </div>
+
+        <!-- Main Display Area -->
+        <main class="flex-1 bg-slate-50 overflow-y-auto p-6 relative">
+            
+            <!-- Welcome / Hero Section -->
+            <div id="hero-section" class="max-w-4xl mx-auto text-center mt-10">
+                <div class="bg-white p-10 rounded-2xl shadow-sm border border-slate-200">
+                    <h2 class="text-3xl font-bold text-slate-800 mb-4">무기체계의 진화는 '소재'에서 시작됩니다.</h2>
+                    <p class="text-slate-600 mb-8 leading-relaxed">
+                        기존의 강(Steel), 알루미늄, 동(Copper) 1~30번 자재만으로는 현대 전장의 극한 환경을 견딜 수 없습니다.<br>
+                        본 플랫폼은 대한민국 7대 무기체계를 관통하는 <strong>필연적 특수 소재 레이어(New Advanced Material Layer)</strong>를 도출하고,<br>
+                        이를 전략 자산화하기 위한 분석 도구입니다.
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-left">
+                        <div class="p-4 bg-slate-50 rounded-lg border border-slate-100">
+                            <h4 class="font-bold text-slate-700 mb-1">한계 분석</h4>
+                            <p class="text-sm text-slate-500">기존 금속 소재가 실패하는 극한 환경 정의</p>
+                        </div>
+                        <div class="p-4 bg-slate-50 rounded-lg border border-slate-100">
+                            <h4 class="font-bold text-blue-700 mb-1">특수 소재 도출</h4>
+                            <p class="text-sm text-slate-500">Ti, Superalloy, Composite 등 필수 소재 식별</p>
+                        </div>
+                        <div class="p-4 bg-slate-50 rounded-lg border border-slate-100">
+                            <h4 class="font-bold text-indigo-700 mb-1">전략 자산화</h4>
+                            <p class="text-sm text-slate-500">공급망 난이도 및 국산화 가치 평가</p>
+                        </div>
+                    </div>
+                    <button onclick="selectSystem(0)" class="mt-8 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-semibold shadow-md">
+                        분석 시작하기
+                    </button>
+                </div>
+            </div>
+
+            <!-- System Analysis View -->
+            <div id="analysis-view" class="hidden max-w-6xl mx-auto">
+                <div class="flex justify-between items-end mb-6">
+                    <div>
+                        <span class="text-sm font-bold text-blue-600 tracking-wide uppercase">System Analysis</span>
+                        <h2 id="system-title" class="text-3xl font-black text-slate-900">시스템명</h2>
+                    </div>
+                    <div class="text-right">
+                        <span id="material-count" class="text-2xl font-bold text-slate-800">0</span>
+                        <span class="text-sm text-slate-500">Derived Materials</span>
+                    </div>
+                </div>
+
+                <!-- Context: The Limitation -->
+                <div class="bg-white rounded-xl p-6 shadow-sm border-l-4 border-red-500 mb-8">
+                    <h3 class="text-lg font-bold text-slate-800 mb-3 flex items-center">
+                        <span class="bg-red-100 text-red-600 px-2 py-1 rounded text-xs mr-2">PROBLEM</span>
+                        기존 1~30번 소재의 한계 (Limitations of Baseline Materials)
+                    </h3>
+                    <p id="system-limitation" class="text-slate-600 leading-relaxed whitespace-pre-line"></p>
+                </div>
+
+                <!-- Grid: Materials & Chart -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    
+                    <!-- Left: Material List -->
+                    <div class="lg:col-span-2 space-y-4">
+                        <h3 class="text-lg font-bold text-slate-800 mb-2">필연적 특수 소재 레이어 (Derived Advanced Materials)</h3>
+                        <div id="material-list" class="space-y-3">
+                            <!-- Injected Cards -->
+                        </div>
+                    </div>
+
+                    <!-- Right: Strategic Chart & Info -->
+                    <div class="space-y-6">
+                        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                            <h4 class="text-sm font-bold text-slate-700 mb-4">공급 난이도 분포</h4>
+                            <div class="chart-container h-64">
+                                <canvas id="systemChart"></canvas>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-blue-50 p-5 rounded-xl border border-blue-100">
+                            <h4 class="text-sm font-bold text-blue-800 mb-2">💡 Strategic Insight</h4>
+                            <p id="system-insight" class="text-sm text-blue-700 leading-relaxed"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Global Strategic Analysis View -->
+            <div id="global-analysis" class="hidden max-w-6xl mx-auto">
+                <h2 class="text-3xl font-black text-slate-900 mb-8">종합 공급망 전략 분석</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                        <h3 class="text-lg font-bold text-slate-800 mb-4">무기체계별 공급 위험도 (Supply Chain Risk)</h3>
+                        <div class="chart-container">
+                            <canvas id="riskRadarChart"></canvas>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-2 text-center">각 체계가 '고난이도 공급' 소재에 의존하는 정도</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                        <h3 class="text-lg font-bold text-slate-800 mb-4">소재 계열별 분포 (Material Family Distribution)</h3>
+                        <div class="chart-container">
+                            <canvas id="familyBarChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                    <h3 class="text-lg font-bold text-slate-800 mb-4">전략적 교차 활용 매트릭스 (Cross-System Utility)</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left text-slate-500">
+                            <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+                                <tr>
+                                    <th class="px-6 py-3">소재 계열</th>
+                                    <th class="px-6 py-3">주요 적용 체계</th>
+                                    <th class="px-6 py-3">민군 겸용성 (Dual-Use)</th>
+                                    <th class="px-6 py-3">국산화 전략 가치</th>
+                                </tr>
+                            </thead>
+                            <tbody id="strategy-table-body">
+                                <!-- JS Populated -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Output Conversion View -->
+            <div id="output-generator" class="hidden max-w-5xl mx-auto">
+                <h2 class="text-3xl font-black text-slate-900 mb-6">Output Conversion (결과물 변환)</h2>
+                <p class="text-slate-600 mb-8">분석된 데이터를 기반으로 즉시 활용 가능한 문서 포맷을 생성합니다.</p>
+
+                <div class="bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
+                    <div class="flex border-b border-slate-200 bg-slate-50">
+                        <button onclick="switchOutputTab('slide')" id="tab-slide" class="flex-1 py-4 text-center font-medium active-tab transition-colors hover:bg-white">
+                            Option A. 프레젠테이션 슬라이드
+                        </button>
+                        <button onclick="switchOutputTab('doc')" id="tab-doc" class="flex-1 py-4 text-center font-medium inactive-tab transition-colors hover:bg-white">
+                            Option B. 제안서 프레임 (Viettel/MOD)
+                        </button>
+                    </div>
+                    
+                    <div class="p-8 bg-slate-50 min-h-[500px]">
+                        <!-- Slide Content -->
+                        <div id="content-slide" class="block">
+                            <div class="flex justify-between mb-4">
+                                <h3 class="text-sm font-bold text-slate-500 uppercase">Generated Slide Deck Content</h3>
+                                <button onclick="copyToClipboard('slide-text')" class="text-xs bg-white border border-slate-300 px-3 py-1 rounded hover:bg-slate-100">📋 Copy to Clipboard</button>
+                            </div>
+                            <pre id="slide-text" class="whitespace-pre-wrap font-mono text-sm bg-white p-6 rounded-lg border border-slate-200 text-slate-700 shadow-inner h-[600px] overflow-y-auto custom-scrollbar"></pre>
+                        </div>
+
+                        <!-- Doc Content -->
+                        <div id="content-doc" class="hidden">
+                             <div class="flex justify-between mb-4">
+                                <h3 class="text-sm font-bold text-slate-500 uppercase">Generated Proposal Document</h3>
+                                <button onclick="copyToClipboard('doc-text')" class="text-xs bg-white border border-slate-300 px-3 py-1 rounded hover:bg-slate-100">📋 Copy to Clipboard</button>
+                            </div>
+                            <pre id="doc-text" class="whitespace-pre-wrap font-mono text-sm bg-white p-6 rounded-lg border border-slate-200 text-slate-700 shadow-inner h-[600px] overflow-y-auto custom-scrollbar"></pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        // --- DATA: 7 Major Systems Analysis ---
+        const defenseData = [
+            {
+                id: 0,
+                name: "육상 무기체계 (Land Systems)",
+                icon: "🛡️",
+                limitation: "기존 강철(Steel) 및 알루미늄 합금은 '기동성'과 '방호력'의 상충 관계(Trade-off)를 해결하지 못함.\n또한, 고화력 주포의 포신 내마모성과 엔진의 고열 환경에서 기존 금속은 급격한 물성 저하 발생.",
+                insight: "육상 체계의 핵심은 '경량화'와 '내열성'입니다. 전차와 장갑차의 생존성은 더 이상 두께(강철)가 아닌 소재의 밀도와 복합성에 달려 있습니다.",
+                materials: [
+                    {
+                        name: "Titanium Alloy (Ti-6Al-4V ELI)",
+                        category: "Titanium",
+                        func: "경량 장갑 및 구조재, 현가장치 부품",
+                        reason: "기존 강철 대비 40% 경량화 가능하면서도 동등 이상의 방탄 성능. 해수/진흙 등 야전 환경 내식성 탁월.",
+                        relation: "기존 RHA(균질압연강판) 위에 부착되거나, 핵심 구동부의 강철 부품을 1:1 대체.",
+                        supply: "제한적",
+                        dualUse: "항공우주 구조재",
+                        localization: "높음"
+                    },
+                    {
+                        name: "Tungsten Heavy Alloy (W-Ni-Fe)",
+                        category: "Refractory Metal",
+                        func: "날개안정분리철갑탄(APFSDS) 관통자",
+                        reason: "열화우라늄탄을 대체할 유일한 고밀도 비독성 소재. 강철/납으로는 운동에너지 관통력 구현 불가.",
+                        relation: "기존 소재와 혼용 불가. 탄심(Core) 만을 위한 독립적 소재.",
+                        supply: "고난이도",
+                        dualUse: "방사선 차폐, 밸런스 웨이트",
+                        localization: "매우 높음"
+                    },
+                    {
+                        name: "Nanostructured Bainitic Steel",
+                        category: "Advanced Steel",
+                        func: "차세대 초고강도 장갑판",
+                        reason: "기존 1-30번 탄소강/합금강의 경도 한계를 초과. 세라믹 없이도 높은 방호력 제공.",
+                        relation: "기존 장갑강의 상위 호환 대체재.",
+                        supply: "일반",
+                        dualUse: "건설 중장비 내마모 부품",
+                        localization: "높음"
+                    }
+                ]
+            },
+            {
+                id: 1,
+                name: "해군 무기체계 (Naval Systems)",
+                icon: "🚢",
+                limitation: "해수 염분에 의한 지속적 부식, 잠수함 심도 압력에 따른 선체 피로 파괴, 스텔스(음향/자기) 확보 불가.\n기존 30번 이내 동(Copper) 합금은 프로펠러 공동현상(Cavitation)에 취약함.",
+                insight: "해군력은 '부식과의 전쟁'이자 '탐지 불가능성'의 싸움입니다. 소재가 곧 잠수함의 심도와 함정의 생존 주기를 결정합니다.",
+                materials: [
+                    {
+                        name: "Nickel-Aluminum Bronze (NAB) + K",
+                        category: "Copper Alloy (Special)",
+                        func: "저소음 프로펠러, 해수 배관",
+                        reason: "일반 황동/청동 대비 3배 이상의 내캐비테이션 성능. 잠수함 정숙성 확보 필수.",
+                        relation: "기존 범용 황동 부품을 고성능 영역에서 완전 대체.",
+                        supply: "일반",
+                        dualUse: "선박용 프로펠러",
+                        localization: "높음"
+                    },
+                    {
+                        name: "HY-100 / HY-130 Steel",
+                        category: "High Yield Steel",
+                        func: "잠수함 압력 선체",
+                        reason: "일반 조선용 후판으로는 심해 수압을 견딜 수 없음. 항복강도와 용접성의 극대화 필요.",
+                        relation: "특수 조선강으로 분류, 일반 선체용 강재와 구분되어 사용.",
+                        supply: "제한적",
+                        dualUse: "심해 탐사선, 원자로 압력용기",
+                        localization: "높음"
+                    },
+                    {
+                        name: "CFRP (Carbon Fiber Reinforced Plastic)",
+                        category: "Composite",
+                        func: "함정 마스트, 프로펠러 샤프트",
+                        reason: "무게 중심 하향 안정화 및 부식 원천 차단. 강철 대비 비자성(Non-magnetic)으로 기뢰 회피.",
+                        relation: "상부 구조물에서 알루미늄/강철을 대체.",
+                        supply: "제한적",
+                        dualUse: "풍력 블레이드, 자동차",
+                        localization: "중간"
+                    }
+                ]
+            },
+            {
+                id: 2,
+                name: "공군 무기체계 (Air Force)",
+                icon: "✈️",
+                limitation: "마하 1.5 이상의 공력 가열, 급격한 기동 시 G-force(중력가속도), 제트 엔진 내부의 1000℃ 이상 고온.\n알루미늄은 150℃ 이상에서 강도가 급감하여 엔진 및 초음속 기체 외피 사용 불가.",
+                insight: "항공 소재는 무게 대비 강도(비강도)와 내열성의 극한입니다. 엔진 블레이드 소재 기술이 곧 전투기의 세대를 가릅니다.",
+                materials: [
+                    {
+                        name: "Nickel-Based Superalloy (Inconel, Rene)",
+                        category: "Superalloy",
+                        func: "제트 엔진 터빈 블레이드, 연소실",
+                        reason: "융점(1300℃+)에 육박하는 환경에서도 크리프(Creep) 변형 없이 견디는 유일한 소재.",
+                        relation: "엔진 핫섹션(Hot Section)에서 독점적 지위. 대체 불가.",
+                        supply: "고난이도",
+                        dualUse: "가스터빈 발전소",
+                        localization: "낮음 (전략 육성 필요)"
+                    },
+                    {
+                        name: "Carbon-Epoxy Composite",
+                        category: "Composite",
+                        func: "동체 스킨, 날개 구조물",
+                        reason: "알루미늄 대비 20~30% 경량화 및 피로 파괴 저항성. 스텔스 형상 구현 용이.",
+                        relation: "기체 구조 중량의 50% 이상을 알루미늄에서 대체 중.",
+                        supply: "제한적",
+                        dualUse: "민항기(B787 등), 스포츠카",
+                        localization: "중간"
+                    }
+                ]
+            },
+            {
+                id: 3,
+                name: "유도무기 / 미사일 (Missiles)",
+                icon: "🚀",
+                limitation: "발사 초기 급가속 진동, 극초음속 비행 시 2000℃ 이상의 플라즈마 발생.\n일반 금속은 노즈콘(Nose Cone)이나 로켓 모터 케이스에서 즉시 용해되거나 파열됨.",
+                insight: "미사일은 '일회성 극한 기계'입니다. 짧은 수명 동안 극도의 환경을 버텨야 하기에 가장 비싼 소재가 소모품으로 사용됩니다.",
+                materials: [
+                    {
+                        name: "Maraging Steel (Grade 250/300)",
+                        category: "Ultra-High Strength Steel",
+                        func: "로켓 모터 케이스, 분리 볼트",
+                        reason: "열처리 시 치수 변형이 거의 없고, 티타늄보다 강한 인장강도로 얇은 두께 구현 가능.",
+                        relation: "일반 고장력강으로는 무게 페널티로 사거리 확보 불가.",
+                        supply: "고난이도",
+                        dualUse: "원심분리기, 고압 용기",
+                        localization: "중간"
+                    },
+                    {
+                        name: "C-C Composite (Carbon-Carbon)",
+                        category: "Ceramic Composite",
+                        func: "미사일 노즈콘, 노즐 목(Throat)",
+                        reason: "3000℃ 이상의 내열충격성. 마모(Ablation)되면서 열을 방출하는 특성.",
+                        relation: "금속이 존재할 수 없는 영역 담당.",
+                        supply: "고난이도",
+                        dualUse: "항공기 브레이크 디스크",
+                        localization: "낮음"
+                    },
+                     {
+                        name: "Thermal Battery Materials (Li-Si/FeS2)",
+                        category: "Chemical Material",
+                        func: "유도무기 전원 공급",
+                        reason: "장기 보관(10년+) 후 0.1초 내 최대 출력 활성화. 일반 리튬이온 배터리 사용 불가.",
+                        relation: "독립적 에너지원.",
+                        supply: "제한적",
+                        dualUse: "없음 (군 전용)",
+                        localization: "높음"
+                    }
+                ]
+            },
+             {
+                id: 4,
+                name: "방공 / 레이더 (Air Defense/Radar)",
+                icon: "📡",
+                limitation: "AESA 레이더 소자의 고출력 발열.\n기존 알루미늄/동 방열판으로는 열 유속(Heat Flux) 감당 불가 → 소자 효율 저하 및 다운.",
+                insight: "현대전은 '전자 눈'의 싸움입니다. 더 멀리 보려면 더 높은 출력이 필요하고, 이는 곧 '발열 제어' 소재 기술로 귀결됩니다.",
+                materials: [
+                    {
+                        name: "Gallium Nitride (GaN on SiC)",
+                        category: "Semiconductor Material",
+                        func: "AESA 레이더 T/R 모듈",
+                        reason: "기존 GaAs 대비 고전압 작동 가능, 전력 밀도 5~10배. 탐지 거리 증대의 핵심.",
+                        relation: "레이더 소자의 세대 교체 (GaAs → GaN).",
+                        supply: "고난이도",
+                        dualUse: "5G 통신 기지국, 전기차 충전기",
+                        localization: "중간"
+                    },
+                    {
+                        name: "Diamond-Copper Composite",
+                        category: "Metal Matrix Composite",
+                        func: "고출력 반도체 히트싱크",
+                        reason: "구리(400 W/mK)보다 높은 열전도율(600~900 W/mK)과 반도체와 유사한 열팽창계수 매칭.",
+                        relation: "고성능 모듈에서 구리/알루미늄 히트싱크 대체.",
+                        supply: "제한적",
+                        dualUse: "슈퍼컴퓨터 CPU 냉각",
+                        localization: "낮음"
+                    }
+                ]
+            },
+            {
+                id: 5,
+                name: "C4ISR / 통신 (C4ISR)",
+                icon: "📶",
+                limitation: "전자기 펄스(EMP) 위협, 적의 도청 및 전파 방해(Jamming).\n일반 피복 전선과 케이스로는 보안 및 신호 무결성 유지 불가.",
+                insight: "C4ISR의 핵심은 '연결의 생존'입니다. 어떤 방해 전파와 물리적 공격에도 통신선과 데이터는 보호되어야 합니다.",
+                materials: [
+                    {
+                        name: "EMI Shielding Metamaterial",
+                        category: "Advanced Polymer/Metal",
+                        func: "통신 장비 하우징, 케이블 차폐",
+                        reason: "넓은 주파수 대역에서 전자기파 완벽 차단 및 흡수. 경량화 가능.",
+                        relation: "기존 금속 메쉬망이나 전도성 도료의 한계 극복.",
+                        supply: "제한적",
+                        dualUse: "스마트폰, 의료기기",
+                        localization: "중간"
+                    },
+                     {
+                        name: "Radiation-Resistant Optical Fiber",
+                        category: "Glass/Polymer",
+                        func: "데이터 전송 라인",
+                        reason: "전자기 간섭 완전 면역. 전술 환경에서의 내구성과 대용량 데이터 전송.",
+                        relation: "동축 케이블(Coaxial)을 고속 데이터 영역에서 대체.",
+                        supply: "일반",
+                        dualUse: "데이터센터, 해저 케이블",
+                        localization: "높음"
+                    }
+                ]
+            },
+            {
+                id: 6,
+                name: "우주·무인·차세대 (Space/Unmanned)",
+                icon: "🛰️",
+                limitation: "우주 공간의 진공, 방사선, 극심한 온도차(-150℃ ~ +120℃). 무인기의 장기 체공을 위한 극한의 에너지 효율 요구.\n유활유 사용 불가(진공), 배터리 무게 제약.",
+                insight: "미래 전장은 '중력 탈출'과 '무인화'입니다. 수리가 불가능한 영역이므로 소재의 신뢰성과 다기능성이 절대적입니다.",
+                materials: [
+                    {
+                        name: "Shape Memory Alloy (Nitinol)",
+                        category: "Smart Material",
+                        func: "위성 전개 장치, 무소음 액추에이터",
+                        reason: "모터나 유압 장치 없이 열/전기로 형상 복원. 고장 확률 0%에 도전.",
+                        relation: "복잡한 기계 부품을 단순 소재 자체로 대체.",
+                        supply: "제한적",
+                        dualUse: "의료용 스텐트, 안경 테",
+                        localization: "중간"
+                    },
+                    {
+                        name: "Multi-functional Structure Battery",
+                        category: "Advanced Composite",
+                        func: "무인기 날개 및 동체",
+                        reason: "구조체 자체가 배터리 역할을 하여 별도 배터리 공간/무게 삭제. 체공 시간 비약적 증대.",
+                        relation: "구조재(탄소섬유)와 에너지 저장 장치의 하이브리드.",
+                        supply: "고난이도",
+                        dualUse: "UAM(도심항공모빌리티)",
+                        localization: "낮음 (연구 단계)"
+                    }
+                ]
+            }
+        ];
+
+        // --- GLOBAL VARIABLES & STATE ---
+        let currentSystemId = 0;
+        let chartInstances = {};
+
+        // --- INIT ---
+        document.addEventListener('DOMContentLoaded', () => {
+            renderNav();
+            selectSystem(0); // Default select first system
+            renderGlobalCharts();
+        });
+
+        // --- VIEW CONTROLLERS ---
+        function renderNav() {
+            const nav = document.getElementById('system-nav');
+            nav.innerHTML = defenseData.map(sys => `
+                <div onclick="selectSystem(${sys.id})" class="cursor-pointer group flex items-center p-3 rounded-lg hover:bg-slate-100 transition-all-300 ${sys.id === currentSystemId ? 'bg-blue-50 border-r-4 border-blue-600' : ''}" id="nav-item-${sys.id}">
+                    <span class="text-xl mr-3 group-hover:scale-110 transition-transform">${sys.icon}</span>
+                    <span class="text-sm font-medium ${sys.id === currentSystemId ? 'text-blue-900' : 'text-slate-600'}">${sys.name.split('(')[0]}</span>
+                </div>
+            `).join('');
+        }
+
+        function showSection(sectionId) {
+            document.getElementById('analysis-view').classList.add('hidden');
+            document.getElementById('global-analysis').classList.add('hidden');
+            document.getElementById('output-generator').classList.add('hidden');
+            document.getElementById('hero-section').classList.add('hidden');
+
+            const target = document.getElementById(sectionId);
+            if(target) target.classList.remove('hidden');
+
+            if (sectionId === 'output-generator') {
+                generateOutputContent();
+            }
+        }
+
+        function selectSystem(id) {
+            currentSystemId = id;
+            
+            // Update UI State
+            document.querySelectorAll('#system-nav > div').forEach(el => {
+                el.classList.remove('bg-blue-50', 'border-r-4', 'border-blue-600');
+                el.querySelector('span:nth-child(2)').classList.remove('text-blue-900');
+            });
+            const activeNav = document.getElementById(`nav-item-${id}`);
+            if(activeNav) {
+                activeNav.classList.add('bg-blue-50', 'border-r-4', 'border-blue-600');
+                activeNav.querySelector('span:nth-child(2)').classList.add('text-blue-900');
+            }
+
+            showSection('analysis-view');
+            renderSystemData(id);
+        }
+
+        // --- RENDER LOGIC ---
+        function renderSystemData(id) {
+            const sys = defenseData[id];
+            
+            // Text Content
+            document.getElementById('system-title').textContent = sys.name;
+            document.getElementById('system-limitation').textContent = sys.limitation;
+            document.getElementById('system-insight').textContent = sys.insight;
+            document.getElementById('material-count').textContent = sys.materials.length;
+
+            // Material List
+            const listContainer = document.getElementById('material-list');
+            listContainer.innerHTML = sys.materials.map(mat => {
+                let riskColor = mat.supply === '고난이도' ? 'risk-high' : (mat.supply === '제한적' ? 'risk-med' : 'risk-low');
+                
+                return `
+                <div class="bg-white p-5 rounded-lg border border-slate-200 card-hover transition-all-300">
+                    <div class="flex justify-between items-start mb-2">
+                        <div>
+                            <span class="text-xs font-bold text-slate-400 uppercase">${mat.category}</span>
+                            <h4 class="text-lg font-bold text-slate-900">${mat.name}</h4>
+                        </div>
+                        <span class="material-badge ${riskColor}">공급: ${mat.supply}</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500 mb-1">적용 기능 (Application)</p>
+                            <p class="text-sm text-slate-700 font-medium">${mat.func}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500 mb-1">대체 불가능 사유 (Why Needed)</p>
+                            <p class="text-sm text-slate-700">${mat.reason}</p>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-slate-100 flex justify-between items-center text-xs">
+                        <span class="text-slate-500">기존재 관계: <span class="text-slate-700">${mat.relation}</span></span>
+                        <span class="text-blue-600 font-medium">Dual-Use: ${mat.dualUse}</span>
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            // Chart Update (System Specific)
+            renderSystemChart(sys);
+        }
+
+        function renderSystemChart(sys) {
+            const ctx = document.getElementById('systemChart').getContext('2d');
+            
+            // Count supplies
+            const counts = { '일반': 0, '제한적': 0, '고난이도': 0 };
+            sys.materials.forEach(m => counts[m.supply]++);
+
+            if (chartInstances['system']) chartInstances['system'].destroy();
+
+            chartInstances['system'] = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['일반 (General)', '제한적 (Restricted)', '고난이도 (High Difficulty)'],
+                    datasets: [{
+                        data: [counts['일반'], counts['제한적'], counts['고난이도']],
+                        backgroundColor: ['#d1fae5', '#fef3c7', '#fee2e2'],
+                        borderColor: ['#065f46', '#92400e', '#991b1b'],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        function renderGlobalCharts() {
+            // Risk Radar Data preparation
+            const labels = defenseData.map(d => d.name.split('(')[0].replace('체계','').trim());
+            const highRiskCounts = defenseData.map(d => d.materials.filter(m => m.supply === '고난이도').length);
+            const medRiskCounts = defenseData.map(d => d.materials.filter(m => m.supply === '제한적').length);
+
+            // Risk Radar Chart
+            const ctxRadar = document.getElementById('riskRadarChart').getContext('2d');
+            new Chart(ctxRadar, {
+                type: 'radar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: '고난이도 소재 의존도',
+                            data: highRiskCounts,
+                            fill: true,
+                            backgroundColor: 'rgba(239, 68, 68, 0.2)',
+                            borderColor: 'rgb(239, 68, 68)',
+                            pointBackgroundColor: 'rgb(239, 68, 68)',
+                        },
+                        {
+                            label: '제한적 공급 소재 의존도',
+                            data: medRiskCounts,
+                            fill: true,
+                            backgroundColor: 'rgba(234, 179, 8, 0.2)',
+                            borderColor: 'rgb(234, 179, 8)',
+                            pointBackgroundColor: 'rgb(234, 179, 8)',
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { r: { suggestMin: 0, suggestedMax: 4 } }
+                }
+            });
+
+            // Family Bar Chart Data
+            const familyCounts = {};
+            defenseData.forEach(d => {
+                d.materials.forEach(m => {
+                    familyCounts[m.category] = (familyCounts[m.category] || 0) + 1;
+                });
+            });
+            
+            const ctxBar = document.getElementById('familyBarChart').getContext('2d');
+            new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(familyCounts),
+                    datasets: [{
+                        label: '소재 계열별 채택 빈도',
+                        data: Object.values(familyCounts),
+                        backgroundColor: '#3b82f6',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    scales: { x: { beginAtZero: true } }
+                }
+            });
+
+            // Table Population
+            const tableBody = document.getElementById('strategy-table-body');
+            let allMaterials = [];
+            defenseData.forEach(d => {
+                d.materials.forEach(m => allMaterials.push({...m, system: d.name.split('(')[0]}));
+            });
+            
+            // Sort by Supply difficulty descending
+            const difficultyOrder = { '고난이도': 3, '제한적': 2, '일반': 1 };
+            allMaterials.sort((a,b) => difficultyOrder[b.supply] - difficultyOrder[a.supply]);
+
+            tableBody.innerHTML = allMaterials.map(m => `
+                <tr class="bg-white border-b hover:bg-slate-50">
+                    <td class="px-6 py-4 font-medium text-slate-900">${m.category}<br><span class="text-xs text-slate-500 font-normal">${m.name}</span></td>
+                    <td class="px-6 py-4">${m.system}</td>
+                    <td class="px-6 py-4">${m.dualUse}</td>
+                    <td class="px-6 py-4"><span class="${m.supply === '고난이도' ? 'text-red-600 font-bold' : 'text-slate-600'}">${m.supply} / ${m.localization}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        // --- OUTPUT GENERATOR LOGIC ---
+        function generateOutputContent() {
+            // Option A: Slide Content
+            let slideText = `# [Slide Deck] K-Defense 7대 무기체계 특수 소재 전략\n\n`;
+            
+            // Slide 1
+            slideText += `## Slide 1: 왜 기존 자재(1~30번)만으로는 부족한가?\n`;
+            slideText += `- [한계] 기존 강, 알루미늄, 동은 현대전의 '극한 환경(극초음속, 스텔스, 전자전)'에서 물성 붕괴\n`;
+            slideText += `- [필요] 기동성(경량화), 생존성(내열/방호), 탐지(고출력)를 위한 '특수 소재 레이어' 필수\n`;
+            slideText += `- [전략] 소재가 곧 무기체계의 성능 한계선(Performance Ceiling)을 결정\n\n`;
+
+            defenseData.forEach((sys, idx) => {
+                slideText += `## Slide ${idx + 2}: ${sys.name.split('(')[0]} - 핵심 특수 소재\n`;
+                slideText += `- [핵심 문제] ${sys.limitation.split('\n')[0]}\n`;
+                sys.materials.forEach(m => {
+                    slideText += `- [${m.name}] ${m.func} → ${m.reason}\n`;
+                });
+                slideText += `\n`;
+            });
+            
+            slideText += `## Slide ${defenseData.length + 2}: 결론 - 특수 소재 통제 = 주도권\n`;
+            slideText += `- 7대 체계 공통적으로 '고난이도 공급망' 소재(Ti, Superalloy 등) 의존도 심화\n`;
+            slideText += `- 단순 조달을 넘어선 '전략적 공급망 내재화' 및 '국산화'가 K-방산의 지속 가능성 담보\n`;
+
+            document.getElementById('slide-text').textContent = slideText;
+
+            // Option B: Proposal Doc
+            let docText = `# [제안서 프레임] 특수 원·부자재 공급망 고도화 제안 (For Viettel/MOD)\n\n`;
+            docText += `1. 배경 (Background)\n`;
+            docText += `   현대전의 양상은 고기동, 스텔스, 초장거리 정밀 타격으로 변화하였습니다. 이에 따라 기존 범용 금속(강, 알루미늄, 동) 기반의 무기체계 설계는 중량 및 내열성 한계에 봉착했습니다.\n\n`;
+            
+            docText += `2. 문제 정의 (Problem Definition)\n`;
+            docText += `   단순한 구조적 강도 확보를 넘어, 극한의 온도(엔진/미사일), 부식(해군), 전자전(C4ISR) 환경을 견딜 수 있는 'Advanced Material Layer'의 부재는 무기체계의 성능 저하 및 생존성 약화로 직결됩니다.\n\n`;
+
+            docText += `3. 제안 자재군 (Proposed Advanced Materials)\n`;
+            defenseData.forEach(sys => {
+                docText += `   [${sys.name.split('(')[0]}]\n`;
+                sys.materials.forEach(m => {
+                    docText += `   - ${m.name}: ${m.func} (기존재 대체 불가: ${m.reason})\n`;
+                });
+                docText += `\n`;
+            });
+
+            docText += `4. 조달·공급 관점 장점 (Supply Chain Benefits)\n`;
+            docText += `   - (안정성) 민수 시장(항공우주, 반도체)과 공유 가능한 Dual-Use 품목 위주로 선정하여 규모의 경제 확보.\n`;
+            docText += `   - (기술 이전) 완제품 수입이 아닌 소재 가공 기술 협력을 통해 단계적 국산화(Localization) 로드맵 제시 가능.\n\n`;
+
+            docText += `5. 협력 방향 (Cooperation Roadmap)\n`;
+            docText += `   - 1단계: 핵심 소모성 부품(미사일 노즈콘, 전차 궤도 핀 등) 시험 적용\n`;
+            docText += `   - 2단계: 라이선스 생산 장비의 소재 국산화 승인 추진\n`;
+            docText += `   - 3단계: 차세대 무기체계 공동 개발 시 특수 소재 스펙 공동 정의\n`;
+
+            document.getElementById('doc-text').textContent = docText;
+        }
+
+        function switchOutputTab(tab) {
+            // UI Toggle
+            document.getElementById('tab-slide').className = tab === 'slide' ? 'flex-1 py-4 text-center font-medium active-tab transition-colors hover:bg-white' : 'flex-1 py-4 text-center font-medium inactive-tab transition-colors hover:bg-white';
+            document.getElementById('tab-doc').className = tab === 'doc' ? 'flex-1 py-4 text-center font-medium active-tab transition-colors hover:bg-white' : 'flex-1 py-4 text-center font-medium inactive-tab transition-colors hover:bg-white';
+            
+            // Content Toggle
+            document.getElementById('content-slide').style.display = tab === 'slide' ? 'block' : 'none';
+            document.getElementById('content-doc').style.display = tab === 'doc' ? 'block' : 'none';
+        }
+
+        function copyToClipboard(elementId) {
+            const text = document.getElementById(elementId).textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                alert('내용이 클립보드에 복사되었습니다.');
+            });
+        }
+    </script>
+</body>
+</html>
